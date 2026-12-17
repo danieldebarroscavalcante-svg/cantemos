@@ -190,6 +190,7 @@ export default function PainelPage() {
                   ? []
                   : [
                       ["inscritos", "Inscritos"],
+                      ["lista-de-espera", "Lista de espera"],
                       ["equipe", "Equipe"],
                       ["identidade", "Identidade visual"],
                       ["mensagens", "Mensagens de e-mail"],

@@ -43,7 +43,12 @@ export default async function EventPage({ params, searchParams }: Props) {
   if (!event) notFound();
 
   const open = event.status === "open";
+  const closed = event.status === "closed";
   const soldOut = open && event.available <= 0;
+  // Quem foi chamado da lista de espera se inscreve mesmo com as inscrições encerradas.
+  const invitedWhileClosed = closed && event.invite !== null;
+  const canWait =
+    event.waitlist_enabled && (soldOut || (closed && !event.invite));
 
   return (
     <main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6 md:py-10">
@@ -75,13 +80,23 @@ export default async function EventPage({ params, searchParams }: Props) {
             text="Volte a esta página na data de abertura. Os lugares são limitados."
           />
         )}
-        {(event.status === "closed" || event.status === "finished") && (
+        {event.status === "finished" && (
           <StatusCard
             title="Inscrições encerradas"
             text="Obrigado pelo interesse!"
           />
         )}
-        {event.invite && open && (
+        {closed && !event.invite && (
+          <StatusCard
+            title="Inscrições encerradas"
+            text={
+              event.waitlist_enabled
+                ? "Obrigado pelo interesse! Se abrir alguma vaga, você pode entrar na lista de espera e ser avisado por e-mail."
+                : "Obrigado pelo interesse!"
+            }
+          />
+        )}
+        {event.invite && (open || closed) && (
           <div
             role="status"
             className="rounded-2xl bg-success/10 p-4 text-success"
@@ -97,22 +112,24 @@ export default async function EventPage({ params, searchParams }: Props) {
             </p>
           </div>
         )}
-        {searchParams.lista && !event.invite && open && (
+        {searchParams.lista && !event.invite && (open || closed) && (
           <StatusCard
             title="Este link da lista de espera expirou"
             text="O prazo de 24 horas passou ou a vaga já foi usada. Se ainda houver vagas, a inscrição está abaixo."
           />
         )}
         {soldOut && (
-          <>
-            <StatusCard
-              title="Inscrições esgotadas"
-              text="Todas as vagas foram preenchidas. Entre na lista de espera para ser avisado se alguém cancelar."
-            />
-            <WaitlistForm event={event} />
-          </>
+          <StatusCard
+            title="Inscrições esgotadas"
+            text={
+              event.waitlist_enabled
+                ? "Todas as vagas foram preenchidas. Entre na lista de espera para ser avisado se alguém cancelar."
+                : "Todas as vagas foram preenchidas."
+            }
+          />
         )}
-        {open && !soldOut && (
+        {canWait && <WaitlistForm event={event} />}
+        {(invitedWhileClosed || (open && !soldOut)) && (
           <RegistrationForm
             event={event}
             waitlistToken={event.invite ? searchParams.lista : undefined}

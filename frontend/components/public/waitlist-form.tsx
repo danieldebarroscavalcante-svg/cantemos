@@ -79,7 +79,9 @@ export function WaitlistForm({ event }: { event: PublicEvent }) {
           {event.waitlist_waiting > 0
             ? `${event.waitlist_waiting} ${event.waitlist_waiting === 1 ? "inscrição aguarda" : "inscrições aguardam"} na fila. `
             : ""}
-          Quando alguém cancelar, avisamos por ordem de chegada.
+          {event.status === "closed"
+            ? "Se abrir alguma vaga, avisamos por e-mail, por ordem de chegada."
+            : "Quando alguém cancelar, avisamos por ordem de chegada."}
         </p>
       </div>
       <form onSubmit={onSubmit} className="space-y-4">

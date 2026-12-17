@@ -24,6 +24,7 @@ from app.modules.team.router import router as team_router
 from app.modules.tickets.org_router import router as registrations_router
 from app.modules.tickets.router import router as tickets_router
 from app.modules.tickets.test_router import router as test_router
+from app.modules.waitlist.router import router as waitlist_router
 
 settings = get_settings()
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -59,6 +60,7 @@ api.include_router(test_router)
 api.include_router(team_router)
 api.include_router(invite_router)
 api.include_router(registrations_router)
+api.include_router(waitlist_router)
 
 
 @api.get("/health", tags=["infra"])

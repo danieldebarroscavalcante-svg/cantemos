@@ -24,6 +24,8 @@ from app.modules.waitlist.schemas import WaitlistIn
 logger = logging.getLogger("eventmer.waitlist")
 HOLD_HOURS = 24
 ACTIVE = (WaitlistStatus.WAITING, WaitlistStatus.NOTIFIED)
+# Situações do evento em que existe a fila: lotado (aberto) ou com as inscrições encerradas.
+WAITLIST_STATUSES = (EventStatus.OPEN, EventStatus.CLOSED)
 
 
 def raw_remaining(db: Session, event: Event) -> int:
@@ -160,10 +162,17 @@ def _waitlist_email(db, event, entry, kind, *, position=None, deadline=None, lin
 # ---------------------------------------------------------------- operações
 
 
-def join(db: Session, event: Event, data: WaitlistIn) -> tuple[WaitlistEntry, int, bool]:
-    if event.status != EventStatus.OPEN:
-        raise HTTPException(status.HTTP_409_CONFLICT, "As inscrições não estão abertas.")
-    if not data.consent:
+def join(
+    db: Session, event: Event, data: WaitlistIn, *, by_staff: bool = False
+) -> tuple[WaitlistEntry, int, bool]:
+    """Entra na fila. O público entra com o evento lotado ou com as inscrições encerradas;
+    a equipe pode incluir alguém a qualquer momento (by_staff), sem o aceite dos termos."""
+    if not by_staff:
+        if not event.waitlist_enabled:
+            raise HTTPException(status.HTTP_409_CONFLICT, "A lista de espera está desativada.")
+        if event.status not in WAITLIST_STATUSES:
+            raise HTTPException(status.HTTP_409_CONFLICT, "As inscrições não estão abertas.")
+    if not by_staff and not data.consent:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "É preciso aceitar os termos de uso e a política de privacidade.",
@@ -185,7 +194,11 @@ def join(db: Session, event: Event, data: WaitlistIn) -> tuple[WaitlistEntry, in
         return existing, position_of(db, existing), True
 
     expire_holds(db, event)
-    if available_for_public(db, event) >= data.quantity:
+    if (
+        not by_staff
+        and event.status == EventStatus.OPEN
+        and available_for_public(db, event) >= data.quantity
+    ):
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Ainda há vagas! Recarregue a página e faça sua inscrição."
         )
@@ -195,7 +208,7 @@ def join(db: Session, event: Event, data: WaitlistIn) -> tuple[WaitlistEntry, in
         email=email,
         phone=(data.phone or "").strip() or None,
         quantity=data.quantity,
-        consent_at=utcnow(),
+        consent_at=None if by_staff else utcnow(),
     )
     db.add(entry)
     db.commit()
@@ -204,10 +217,15 @@ def join(db: Session, event: Event, data: WaitlistIn) -> tuple[WaitlistEntry, in
     return entry, position, False
 
 
-def notify_next(db: Session, event: Event) -> tuple[int, int]:
-    """Chama os próximos da fila para as vagas livres. Retorna (avisados, vagas livres)."""
+def notify_next(db: Session, event: Event, *, manual: bool = False) -> tuple[int, int]:
+    """Chama os próximos da fila para as vagas livres. Retorna (avisados, vagas livres).
+
+    Automático (cancelamento, vaga vencida, mais lotação): só com as inscrições abertas.
+    Manual (botão da equipe): também com as inscrições encerradas, para chamar a fila
+    quando a equipe quiser."""
     expire_holds(db, event)
-    if event.status != EventStatus.OPEN:
+    allowed = WAITLIST_STATUSES if manual else (EventStatus.OPEN,)
+    if event.status not in allowed:
         return 0, available_for_public(db, event)
     free = available_for_public(db, event)
     if free <= 0:
@@ -235,6 +253,57 @@ def notify_next(db: Session, event: Event) -> tuple[int, int]:
     if invited:
         logger.info("Lista de espera: %d pessoa(s)/grupo(s) avisados", len(invited))
     return len(invited), free
+
+
+def entry_by_public_id(db: Session, event: Event, public_id: str) -> WaitlistEntry:
+    entry = db.scalar(
+        select(WaitlistEntry).where(
+            WaitlistEntry.event_id == event.id, WaitlistEntry.public_id == public_id
+        )
+    )
+    if entry is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pessoa não encontrada na lista de espera.")
+    return entry
+
+
+def invite_entry(db: Session, event: Event, entry: WaitlistEntry) -> WaitlistEntry:
+    """Chama uma pessoa específica da fila (ou renova o prazo de quem já foi chamado)."""
+    if event.status not in WAITLIST_STATUSES:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Abra ou encerre as inscrições para chamar a lista de espera."
+        )
+    expire_holds(db, event)
+    db.refresh(entry)
+    if entry.status == WaitlistStatus.WAITING:
+        if available_for_public(db, event) < entry.quantity:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"Não há {entry.quantity} vaga(s) livre(s) para chamar {entry.name.split()[0]}. "
+                "Aumente a lotação em Configurações ou espere um cancelamento.",
+            )
+    elif entry.status == WaitlistStatus.EXPIRED:
+        if available_for_public(db, event) < entry.quantity:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, "Não há vagas livres para chamar esta pessoa de novo."
+            )
+    elif entry.status != WaitlistStatus.NOTIFIED:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Esta pessoa não está mais na fila.")
+    now = utcnow()
+    entry.status = WaitlistStatus.NOTIFIED
+    entry.notified_at = now
+    entry.hold_until = now + timedelta(hours=HOLD_HOURS)
+    db.commit()
+    _send(_invite_email(db, event, entry))
+    return entry
+
+
+def remove_entry(db: Session, entry: WaitlistEntry) -> WaitlistEntry:
+    if entry.status not in ACTIVE:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Esta pessoa já não está na fila.")
+    entry.status = WaitlistStatus.LEFT
+    entry.hold_until = None
+    db.commit()
+    return entry
 
 
 def rows(db: Session, event: Event) -> list[dict]:

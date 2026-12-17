@@ -129,6 +129,7 @@ def public_event_out(
         available=available,
         priority_available=min(available, remaining(TicketKind.PRIORITY)),
         waitlist_waiting=int(waiting or 0),
+        waitlist_enabled=event.waitlist_enabled,
         logo_url=brand["logo_url"],
         banner_url=brand["banner_url"],
         organization_name=brand["organization_name"],
@@ -247,7 +248,13 @@ def create_order(db: Session, slug: str, data: OrderIn, *, is_test: bool = False
             raise _error(status.HTTP_404_NOT_FOUND, "Evento não encontrado.")
     else:
         event = get_public_event(db, slug)
-    if event.status != EventStatus.OPEN and not is_test:
+    # Quem foi chamado da lista de espera pode se inscrever mesmo com as inscrições encerradas:
+    # a vaga está guardada para essa pessoa.
+    invited = None if is_test else waitlist.entry_from_token(db, event, data.waitlist_token)
+    can_register = event.status == EventStatus.OPEN or (
+        event.status == EventStatus.CLOSED and invited is not None
+    )
+    if not can_register and not is_test:
         raise _error(status.HTTP_409_CONFLICT, "As inscrições não estão abertas.")
     if not data.consent:
         raise _error(
@@ -283,7 +290,6 @@ def create_order(db: Session, slug: str, data: OrderIn, *, is_test: bool = False
         raise _error(status.HTTP_409_CONFLICT, "Evento sem ingressos configurados.")
 
     # Vagas guardadas para quem foi chamado da lista de espera não ficam disponíveis ao público.
-    invited = None if is_test else waitlist.entry_from_token(db, event, data.waitlist_token)
     available = waitlist.available_for_public(db, event, invited.id if invited else None)
     if len(data.attendees) > available:
         if available == 0:

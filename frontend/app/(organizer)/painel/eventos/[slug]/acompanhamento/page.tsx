@@ -67,14 +67,6 @@ const REMINDERS = [
   },
 ];
 
-const WAIT_STATUS: Record<WaitRow["status"], string> = {
-  waiting: "Na fila",
-  notified: "Avisado",
-  registered: "Inscrito",
-  expired: "Não usou",
-  left: "Saiu",
-};
-
 const hm = (iso: string) =>
   `${iso.slice(8, 10)}/${iso.slice(5, 7)} ${iso.slice(11, 16)}`;
 
@@ -180,28 +172,6 @@ export default function FollowUpPage({ params }: { params: { slug: string } }) {
         body: JSON.stringify({ kind }),
       });
       setNotice("Envio iniciado. Acompanhe o progresso abaixo.");
-      await load();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Sem conexão.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function notifyQueue() {
-    setBusy(true);
-    try {
-      const r = await api<{ notified: number; free_seats: number }>(
-        `${base}/waitlist/notify`,
-        {
-          method: "POST",
-        },
-      );
-      setNotice(
-        r.notified
-          ? `${r.notified} ${r.notified === 1 ? "inscrição avisada" : "inscrições avisadas"} por e-mail.`
-          : "Nenhuma vaga livre para chamar a fila agora.",
-      );
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Sem conexão.");
@@ -364,70 +334,24 @@ export default function FollowUpPage({ params }: { params: { slug: string } }) {
       </section>
 
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-title font-semibold text-strong">
-            Lista de espera ({waiting.length})
-          </h2>
-          {canEdit && (
-            <Button variant="secondary" loading={busy} onClick={notifyQueue}>
-              Avisar próximos da fila
-            </Button>
-          )}
-        </div>
-        <p className="text-sm text-muted">
-          Quando abre vaga, a fila é avisada sozinha por ordem de chegada e a
-          vaga fica guardada por 24 h. Use o botão se aumentar a lotação e
-          quiser chamar na hora.
-        </p>
-        {queue.length === 0 ? (
-          <Card>
-            <p className="text-muted">Ninguém na lista de espera.</p>
-          </Card>
-        ) : (
-          <Card className="overflow-x-auto p-0 sm:p-0">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-muted">
-                  <th className="px-4 py-2">#</th>
-                  <th className="px-4 py-2">Nome</th>
-                  <th className="px-4 py-2">Pessoas</th>
-                  <th className="px-4 py-2">Situação</th>
-                  <th className="px-4 py-2">Contato</th>
-                </tr>
-              </thead>
-              <tbody>
-                {queue.map((q) => (
-                  <tr
-                    key={q.id}
-                    className="border-b border-border last:border-0"
-                  >
-                    <td className="px-4 py-2 tabular-nums">
-                      {q.position ?? "–"}
-                    </td>
-                    <td className="px-4 py-2 font-medium">{q.name}</td>
-                    <td className="px-4 py-2 tabular-nums">{q.quantity}</td>
-                    <td className="px-4 py-2">
-                      {WAIT_STATUS[q.status]}
-                      {q.status === "notified" && q.hold_until && (
-                        <span className="block text-xs text-muted">
-                          vaga guardada até {hm(q.hold_until)}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2">
-                      {q.email}
-                      {q.phone && (
-                        <span className="block text-xs text-muted">
-                          {q.phone}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        )}
+        <h2 className="text-title font-semibold text-strong">
+          Lista de espera ({waiting.length})
+        </h2>
+        <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-muted">
+            {waiting.length === 0
+              ? "Ninguém na lista de espera."
+              : `${waiting.filter((q) => q.status === "waiting").length} na fila e ${waiting.filter((q) => q.status === "notified").length} com vaga guardada.`}{" "}
+            Para chamar, incluir ou remover pessoas, use o menu da lista de
+            espera.
+          </p>
+          <Link
+            href={`/painel/eventos/${params.slug}/lista-de-espera`}
+            className="inline-flex min-h-touch shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-border bg-line/[0.03] px-5 text-sm font-semibold hover:bg-line/[0.07]"
+          >
+            Abrir lista de espera
+          </Link>
+        </Card>
       </section>
     </main>
   );

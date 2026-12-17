@@ -73,6 +73,7 @@ Depois siga [`backend/README.md`](backend/README.md) (API, migrations, criação
 | Página pública + inscrição familiar + ingresso com QR por e-mail | ✅ 03/11 |
 | Meus ingressos (link do e-mail), cancelamento total ou por pessoa, reenvio do ingresso | ✅ 03/11 |
 | Lista de espera com vaga guardada por 24 h, lembretes por e-mail (poucos dias antes e na véspera) e números para a coordenação | ✅ 03/11 |
+| Lista de espera também com as **inscrições encerradas** e com o evento lotado: formulário na página de inscrição e menu **Lista de espera** no painel (ligar/desligar, chamar, incluir, tirar, exportar) | ✅ 17/12 |
 | Check-in: câmera (QR) e busca por nome, entrada da família, contador ao vivo, acesso de voluntários por código da recepção, lista de presença para imprimir, planilha CSV | ✅ 03/11 |
 | Identidade visual (tema escuro, laranja) e logos personalizáveis: logo do evento e logo/nome da igreja enviados pelo painel | ✅ 03/11 |
 | Identidade visual do evento (banner, nome, tema, logo), mensagens de e-mail editáveis com prévia em tempo real e novo layout dos e-mails | ✅ 03/11 |

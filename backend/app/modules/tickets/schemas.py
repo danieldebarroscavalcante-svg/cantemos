@@ -26,6 +26,7 @@ class PublicEvent(BaseModel):
     available: int  # vagas na inscrição pública (gerais + prioridade), já sem as guardadas
     priority_available: int
     waitlist_waiting: int = 0  # pessoas/grupos aguardando na lista de espera
+    waitlist_enabled: bool = True  # a página oferece a fila (lotado ou inscrições encerradas)
     logo_url: str | None = None
     banner_url: str | None = None
     organization_name: str | None = None

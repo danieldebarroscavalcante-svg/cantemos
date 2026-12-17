@@ -140,3 +140,150 @@ def test_admin_sees_queue_and_can_notify_after_raising_capacity(client, db, org,
     assert [m.to for m in mails] == ["a@x.com"]  # aumentar a lotação chama a fila
     result = client.post(f"/api/v1/org/events/{SLUG}/waitlist/notify", headers=headers).json()
     assert result == {"notified": 0, "free_seats": 0}
+
+
+# ------------------------------------------------- evento encerrado e controle pelo painel
+
+
+def close_event(db, status="closed"):
+    from app.modules.events.models import Event, EventStatus
+
+    event = db.query(Event).one()
+    event.status = EventStatus(status)
+    db.commit()
+
+
+WL = f"/api/v1/org/events/{SLUG}/waitlist"
+
+
+def test_can_join_waitlist_when_registrations_are_closed(client, db, org, mails):
+    make_event(db, org, capacity=10, priority=0)  # há vagas, mas a inscrição está encerrada
+    close_event(db)
+    response = join(client, "a@x.com", 2)
+    assert response.status_code == 201 and response.json()["position"] == 1
+    assert [m.to for m in mails] == ["a@x.com"]
+    public = client.get(EVENT).json()
+    assert public["status"] == "closed" and public["waitlist_enabled"] is True
+    assert public["waitlist_waiting"] == 1
+    assert client.post(ORDERS, json=payload(email="b@x.com")).status_code == 409  # segue fechada
+
+
+def test_draft_and_finished_events_do_not_accept_the_waitlist(client, db, org, mails):
+    make_event(db, org, capacity=10, priority=0)
+    close_event(db, "finished")
+    assert join(client, "a@x.com").status_code == 409
+
+
+def test_cancellation_does_not_call_the_queue_automatically_while_closed(client, db, org, mails):
+    make_event(db, org, capacity=4, priority=0)
+    order = fill(client)
+    join(client, "a@x.com", 1)
+    close_event(db)
+    mails.clear()
+    client.post(
+        f"/api/v1/public/orders/{order['token']}/cancel",
+        json={"ticket_ids": [order["tickets"][0]["id"]]},
+    )
+    assert mails == []  # a equipe decide quando chamar
+
+
+def test_staff_calls_queue_while_closed_and_invited_person_can_register(
+    client, db, org, admin, mails
+):
+    make_event(db, org, capacity=4, priority=0)
+    order = fill(client)
+    join(client, "a@x.com", 1)
+    close_event(db)
+    client.post(
+        f"/api/v1/public/orders/{order['token']}/cancel",
+        json={"ticket_ids": [order["tickets"][0]["id"]]},
+    )
+    headers = auth_headers(client)
+    mails.clear()
+    result = client.post(f"{WL}/notify", headers=headers).json()
+    assert result == {"notified": 1, "free_seats": 0}
+    assert [m.to for m in mails] == ["a@x.com"]
+
+    entry = db.query(WaitlistEntry).one()
+    token = sign_waitlist_token(entry.public_id)
+    page = client.get(EVENT, params={"lista": token}).json()
+    assert page["status"] == "closed" and page["invite"]["quantity"] == 1
+    # com o link, a inscrição funciona mesmo encerrada; sem o link, não
+    assert client.post(ORDERS, json=payload(email="a@x.com", people=("Ana",))).status_code == 409
+    ok = client.post(ORDERS, json=payload(email="a@x.com", people=("Ana",), waitlist_token=token))
+    assert ok.status_code == 201
+    db.refresh(entry)
+    assert entry.status == WaitlistStatus.REGISTERED
+
+
+def test_staff_can_call_one_person_remove_and_add(client, db, org, admin, mails):
+    make_event(db, org, capacity=4, priority=0)
+    order = fill(client)
+    join(client, "a@x.com", 2, name="Ana Lima")
+    join(client, "b@x.com", 1, name="Beto Lima")
+    close_event(db)
+    headers = auth_headers(client)
+    overview = client.get(f"{WL}/overview", headers=headers).json()
+    assert overview["event_status"] == "closed" and overview["free_seats"] == 0
+    ana, beto = overview["rows"]
+
+    # sem vaga livre, não chama
+    blocked = client.post(f"{WL}/{beto['id']}/notify", headers=headers)
+    assert blocked.status_code == 409 and "vaga" in blocked.json()["detail"]
+
+    client.post(
+        f"/api/v1/public/orders/{order['token']}/cancel",
+        json={"ticket_ids": [t["id"] for t in order["tickets"][:3]]},
+    )
+    mails.clear()
+    called = client.post(f"{WL}/{beto['id']}/notify", headers=headers).json()
+    assert [m.to for m in mails] == ["b@x.com"]  # chamou o segundo da fila, sem seguir a ordem
+    assert {r["name"]: r["status"] for r in called["rows"]}["Beto Lima"] == "notified"
+
+    removed = client.delete(f"{WL}/{ana['id']}", headers=headers).json()
+    assert {r["name"]: r["status"] for r in removed["rows"]}["Ana Lima"] == "left"
+    assert client.delete(f"{WL}/{ana['id']}", headers=headers).status_code == 409
+
+    added = client.post(
+        WL, json={"name": "Carlos Souza", "email": "c@x.com", "quantity": 1}, headers=headers
+    )
+    assert added.status_code == 201
+    assert added.json()["rows"][-1]["status"] == "waiting"
+
+
+def test_waitlist_can_be_switched_off_on_the_public_page(client, db, org, admin, mails):
+    make_event(db, org, capacity=4, priority=0)
+    close_event(db)
+    headers = auth_headers(client)
+    off = client.put(f"{WL}/enabled", json={"enabled": False}, headers=headers).json()
+    assert off["enabled"] is False
+    assert client.get(EVENT).json()["waitlist_enabled"] is False
+    refused = join(client, "a@x.com")
+    assert refused.status_code == 409 and "desativada" in refused.json()["detail"]
+    client.put(f"{WL}/enabled", json={"enabled": True}, headers=headers)
+    assert join(client, "a@x.com").status_code == 201
+
+
+def test_waitlist_admin_permissions_and_csv(client, db, org, admin, mails):
+    from app.modules.organizations.models import Role
+    from tests.conftest import make_member
+
+    make_event(db, org, capacity=4, priority=0)
+    close_event(db)
+    join(client, "a@x.com", 2, name="Ana Lima")
+    make_member(db, org, "prod@igreja.org", Role.MANAGER)
+    make_member(db, org, "porta@igreja.org", Role.CHECKIN)
+    prod = auth_headers(client, "prod@igreja.org")
+    assert client.get(f"{WL}/overview", headers=prod).status_code == 200
+    assert client.post(f"{WL}/notify", headers=prod).status_code == 403
+    assert client.put(f"{WL}/enabled", json={"enabled": False}, headers=prod).status_code == 403
+    assert (
+        client.get(f"{WL}/overview", headers=auth_headers(client, "porta@igreja.org")).status_code
+        == 403
+    )
+
+    csv_text = client.get(f"{WL}.csv", headers=auth_headers(client)).text
+    assert "1;Ana Lima;a@x.com;;2;Na fila;" in csv_text
+    assert csv_text.splitlines()[0].lstrip("﻿") == (
+        "Posição;Nome;E-mail;Telefone;Pessoas;Situação;Entrou em"
+    )

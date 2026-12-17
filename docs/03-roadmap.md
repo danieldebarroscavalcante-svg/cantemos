@@ -45,7 +45,7 @@ flowchart LR
 | **Seg 09/11** | **Abertura das inscrições** — divulgação nos cultos e grupos | — |
 | **Seg 09 – Qua 11/11** | ✅ *Adiantado para 03/11:* lista de espera automática (vaga guardada por 24 h para o próximo da fila), lembretes por e-mail com botão no painel, números para a coordenação | TKT-09, COM-02, RPT-01, RPT-03, RPT-04 |
 | **Qui 12 – Sáb 14/11** | ✅ *Adiantado para 03/11:* tela de check-in (câmera + busca por nome + prioridade + contador), vários operadores sem entrada duplicada, desfazer, acesso de voluntários por código | CHK-01–08, AUTH-06 |
-| **Dom 15/11** | ✅ *Adiantado para 03/11:* exportação CSV e lista de presença para imprimir. Pendente: lista de espera e painel de números ao vivo para a coordenação | RPT-01, RPT-02, CHK-11, ADM-02 |
+| **Dom 15/11** | ✅ *Adiantado para 03/11:* exportação CSV e lista de presença para imprimir. Lista de espera e painel de números ao vivo concluídos (a fila também vale com inscrições encerradas, desde 17/12) | RPT-01, RPT-02, CHK-11, ADM-02 |
 | **Seg 16/11** | **Code freeze** — a partir daqui só correção de bug crítico. E-mail "não poderá ir? cancele e libere sua vaga" | — |
 | ~~Ter 17/11~~ | ~~Ensaio geral~~ — **dispensado pela coordenação** (03/11). No lugar: **painel → Teste geral** (inscrição de teste + roteiro de 9 passos, ~10 min) antes de abrir as inscrições e de novo em 18/11; cada voluntário abre a recepção no próprio celular e permite a câmera | — |
 | **Seg 16/11** e **Qua 18/11** | Coordenação aperta os botões dos lembretes no painel (*Números e lembretes*). Em 18/11: exportar a planilha (backup), imprimir a **lista de presença** (plano B), cancelar inscrições de teste | COM-02 |

@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, BigIntPK, IdMixin, PublicIdMixin, TimestampMixin
@@ -33,6 +33,8 @@ class Event(IdMixin, PublicIdMixin, TimestampMixin, Base):
     registration_opens_at: Mapped[datetime | None] = mapped_column(DateTime)
     registration_closes_at: Mapped[datetime | None] = mapped_column(DateTime)
     max_tickets_per_order: Mapped[int] = mapped_column(Integer, default=5)
+    # A página pública oferece a lista de espera (evento lotado ou com inscrições encerradas).
+    waitlist_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
     # Código compartilhado com os voluntários da recepção (pode ser trocado a qualquer momento).
     checkin_code: Mapped[str | None] = mapped_column(String(12))
     logo_asset_id: Mapped[int | None] = mapped_column(

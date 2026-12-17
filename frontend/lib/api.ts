@@ -211,6 +211,7 @@ export type PublicEvent = {
   available: number;
   priority_available: number;
   waitlist_waiting: number;
+  waitlist_enabled: boolean;
   invite: { name: string; quantity: number; hold_until: string } | null;
   logo_url: string | null;
   banner_url: string | null;

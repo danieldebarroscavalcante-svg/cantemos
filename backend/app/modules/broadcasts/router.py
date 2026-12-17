@@ -12,8 +12,6 @@ from app.modules.auth.models import User
 from app.modules.broadcasts import service
 from app.modules.broadcasts.models import Broadcast, BroadcastKind, BroadcastStatus
 from app.modules.events.router import EDIT_ROLES, VIEW_ROLES, _event_for
-from app.modules.waitlist import service as waitlist
-from app.modules.waitlist.schemas import NotifyOut, WaitlistRow
 
 router = APIRouter(prefix="/org/events/{slug}", tags=["organizador · comunicação"])
 
@@ -83,19 +81,3 @@ def send_broadcast(
     broadcast = service.start(db, event, payload.kind, user.name)
     background.add_task(service.run, broadcast.id, sessionmaker(bind=db.get_bind()))
     return _out(broadcast)
-
-
-@router.get("/waitlist", response_model=list[WaitlistRow])
-def list_waitlist(slug: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    event = _event_for(db, user, slug, VIEW_ROLES)
-    waitlist.expire_holds(db, event)
-    return waitlist.rows(db, event)
-
-
-@router.post("/waitlist/notify", response_model=NotifyOut)
-def notify_waitlist(
-    slug: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
-):
-    event = _event_for(db, user, slug, EDIT_ROLES)
-    notified, free = waitlist.notify_next(db, event)
-    return NotifyOut(notified=notified, free_seats=free)
