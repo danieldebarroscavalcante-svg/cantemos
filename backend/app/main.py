@@ -78,4 +78,12 @@ def health_db(db: Session = Depends(get_db)) -> dict[str, str]:
     return {"status": "ok", "database": "ok"}
 
 
+@api.get("/health/site", tags=["infra"])
+def health_site() -> dict[str, str]:
+    """Mostra o endereço do site que a API usa nos links dos e-mails (convite, ingresso,
+    lembretes). Serve para conferir a configuração em produção; não revela segredos."""
+    settings = get_settings()
+    return {"site_url": settings.frontend_url, "email_backend": settings.email_backend}
+
+
 app.include_router(api)
