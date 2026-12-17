@@ -25,7 +25,7 @@ type Stats = {
 };
 type Broadcast = {
   id: number;
-  kind: "confirm" | "tomorrow";
+  kind: "confirm" | "tomorrow" | "tickets";
   status: "running" | "done";
   requested_by: string;
   total: number;
@@ -58,6 +58,12 @@ const REMINDERS = [
     title: "É amanhã!",
     when: "Sugestão: quarta, 18/11",
     text: "Horário, endereço, “chegue cedo” e os QR Codes de novo, para usar mesmo sem internet na porta.",
+  },
+  {
+    kind: "tickets" as const,
+    title: "Reenviar ingressos",
+    when: "Quando precisar",
+    text: "Manda de novo o e-mail do ingresso, com os QR Codes e o link “Meus ingressos”, para todas as inscrições ativas. Use depois de corrigir o endereço dos e-mails.",
   },
 ];
 
@@ -303,7 +309,7 @@ export default function FollowUpPage({ params }: { params: { slug: string } }) {
           envio acontece aos poucos (cerca de 1 por segundo) para respeitar o
           limite do Gmail.
         </p>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {REMINDERS.map((r) => (
             <Card key={r.kind} className="flex flex-col gap-3">
               <div>

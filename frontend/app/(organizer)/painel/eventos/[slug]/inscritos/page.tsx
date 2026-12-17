@@ -40,6 +40,19 @@ type Registration = {
   tickets: Person[];
 };
 
+type Broadcast = {
+  id: number;
+  kind: string;
+  status: "running" | "done";
+  total: number;
+  sent: number;
+  failed: number;
+  created_at: string;
+};
+
+const hm = (iso: string) =>
+  `${iso.slice(8, 10)}/${iso.slice(5, 7)} ${iso.slice(11, 16)}`;
+
 type Filter =
   | "all"
   | "active"
@@ -131,6 +144,7 @@ export default function RegistrationsPage({
   const me = useMe();
   const access = useEventAccess(params.slug, Boolean(me));
   const canEdit = access?.permissions.edit_event ?? false;
+  const canSend = access?.permissions.send_messages ?? false;
   const base = `/org/events/${params.slug}/registrations`;
 
   const [regs, setRegs] = useState<Registration[] | null>(null);
@@ -142,6 +156,9 @@ export default function RegistrationsPage({
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [bulk, setBulk] = useState<Broadcast | null>(null);
+  const [recipients, setRecipients] = useState<number | null>(null);
+  const [starting, setStarting] = useState(false);
 
   const load = useCallback(() => {
     api<Registration[]>(base)
@@ -153,6 +170,55 @@ export default function RegistrationsPage({
         setError(err instanceof ApiError ? err.message : "Sem conexão."),
       );
   }, [base]);
+
+  const loadBulk = useCallback(() => {
+    const org = `/org/events/${params.slug}`;
+    api<Broadcast[]>(`${org}/broadcasts`)
+      .then((list) => setBulk(list.find((b) => b.kind === "tickets") ?? null))
+      .catch(() => undefined);
+    api<{ recipients: number }>(`${org}/broadcasts/recipients`)
+      .then((r) => setRecipients(r.recipients))
+      .catch(() => undefined);
+  }, [params.slug]);
+
+  useEffect(() => {
+    if (me) loadBulk();
+  }, [me, loadBulk]);
+
+  // Enquanto o reenvio em lote estiver rodando, acompanha o progresso.
+  const bulkRunning = bulk?.status === "running";
+  useEffect(() => {
+    if (!bulkRunning) return;
+    const timer = window.setInterval(loadBulk, 2000);
+    return () => window.clearInterval(timer);
+  }, [bulkRunning, loadBulk]);
+
+  async function resendAll() {
+    const warning = bulk
+      ? ` Atenção: já foi reenviado em ${hm(bulk.created_at)}.`
+      : "";
+    if (
+      !window.confirm(
+        `Reenviar o ingresso por e-mail para ${recipients ?? "todas as"} inscrições ativas agora? O envio leva cerca de 1 segundo por inscrição.${warning}`,
+      )
+    )
+      return;
+    setStarting(true);
+    setNotice(null);
+    setError(null);
+    try {
+      await api(`/org/events/${params.slug}/broadcasts`, {
+        method: "POST",
+        body: JSON.stringify({ kind: "tickets" }),
+      });
+      setNotice("Envio iniciado. Acompanhe o progresso logo abaixo.");
+      loadBulk();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Sem conexão.");
+    } finally {
+      setStarting(false);
+    }
+  }
 
   useEffect(() => {
     if (!me) return;
@@ -325,6 +391,16 @@ export default function RegistrationsPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {canSend && (
+            <Button
+              variant="secondary"
+              loading={starting}
+              disabled={bulkRunning || !recipients}
+              onClick={resendAll}
+            >
+              Reenviar ingresso para todos
+            </Button>
+          )}
           <Button variant="secondary" onClick={onExport}>
             Exportar planilha (CSV)
           </Button>
@@ -336,6 +412,33 @@ export default function RegistrationsPage({
           </Link>
         </div>
       </div>
+
+      {bulk && (
+        <p
+          role="status"
+          className="rounded-xl bg-line/[0.05] px-4 py-3 text-sm text-soft"
+        >
+          {bulk.status === "running" ? (
+            <>
+              <strong className="text-primary">
+                Reenviando ingressos… {bulk.sent + bulk.failed}/{bulk.total}
+              </strong>{" "}
+              Pode continuar usando o painel.
+            </>
+          ) : (
+            <>
+              Último reenvio para todos: {hm(bulk.created_at)} · {bulk.sent}/
+              {bulk.total} enviados
+              {bulk.failed > 0 && (
+                <span className="text-danger">
+                  {" "}
+                  · {bulk.failed} falhas (reenvie essas pela inscrição)
+                </span>
+              )}
+            </>
+          )}
+        </p>
+      )}
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[

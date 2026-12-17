@@ -18,6 +18,11 @@ from app.modules.tickets.service import order_out
 
 logger = logging.getLogger("eventmer.broadcasts")
 PAUSE_SECONDS = 0.5  # gentil com o limite do Gmail
+MESSAGE_KIND = {
+    BroadcastKind.CONFIRM: MessageKind.REMINDER_CONFIRM,
+    BroadcastKind.TOMORROW: MessageKind.REMINDER_TOMORROW,
+    BroadcastKind.TICKETS: MessageKind.CONFIRMATION,  # o mesmo e-mail do ingresso
+}
 
 
 def recipients(db: Session, event: Event) -> list[int]:
@@ -64,11 +69,7 @@ def run(broadcast_id: int, session_factory: sessionmaker) -> None:
     with session_factory() as db:
         broadcast = db.get(Broadcast, broadcast_id)
         event = db.get(Event, broadcast.event_id)
-        kind = (
-            MessageKind.REMINDER_CONFIRM
-            if broadcast.kind == BroadcastKind.CONFIRM
-            else MessageKind.REMINDER_TOMORROW
-        )
+        kind = MESSAGE_KIND[broadcast.kind]
         for order_id in recipients(db, event):
             try:
                 message = ticket_email(db, order_out(db, db.get(Order, order_id)), kind)

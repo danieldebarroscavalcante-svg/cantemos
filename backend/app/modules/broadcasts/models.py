@@ -11,6 +11,7 @@ from app.db.types import str_enum
 class BroadcastKind(StrEnum):
     CONFIRM = "confirm"  # "faltam poucos dias — não vai? cancele"
     TOMORROW = "tomorrow"  # "é amanhã", com os QR Codes
+    TICKETS = "tickets"  # reenvio do e-mail de confirmação (ingresso) para todos
 
 
 class BroadcastStatus(StrEnum):
