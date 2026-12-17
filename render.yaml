@@ -30,9 +30,10 @@ services:
         sync: false
       - key: DATABASE_SSL_CA
         sync: false
-      # Endereço do site na Vercel (preencher depois que o site estiver no ar).
+      # Endereço do site na Vercel. Todos os links dos e-mails (convite da equipe, "Meus
+      # ingressos", lista de espera, lembretes) são montados com ele.
       - key: FRONTEND_URL
-        sync: false
+        value: https://cantemos-frontend.vercel.app
       - key: EMAIL_BACKEND
         value: gmail_api
       - key: EMAIL_FROM_ADDRESS

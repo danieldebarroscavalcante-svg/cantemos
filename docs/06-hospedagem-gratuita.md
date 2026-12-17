@@ -94,6 +94,8 @@ Decisão D13: começar **sem custo**. Tudo é feito pelo navegador, sem instalar
 
 No Render → serviço `eventmer-api` → **Environment** → troque `FRONTEND_URL` pelo endereço da Vercel (ex.: `https://cantemos2026.vercel.app`) → **Save changes** (o serviço reinicia sozinho).
 
+> ⚠️ **Não pule este passo.** Com `FRONTEND_URL` vazio ou `localhost`, os e-mails saem com links que só abrem no computador de quem programou: o convite da equipe e o botão "Meus ingressos" mostram "O Safari não pode abrir a página". Depois de corrigir, use **Reenviar convite** (Equipe) e **Reenviar ingresso** (Inscritos) para quem já recebeu e-mail com o link errado.
+
 ## Passo 6½ — Publicar o app do Google (10 min, obrigatório antes de 09/11)
 
 Com o site no ar, o Google aceita publicar o app — e o token deixa de vencer em 7 dias.
