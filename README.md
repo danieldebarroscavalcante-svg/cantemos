@@ -4,7 +4,7 @@
 
 O primeiro caso de uso real é o **CANTEMOS**, a cantata de final de ano da nossa igreja: uma história contada em música, com várias apresentações, público familiar e grande procura por lugares. Tudo o que construirmos precisa resolver bem esse cenário antes de crescer para outros eventos.
 
-> 📅 **CANTEMOS 2026 — quinta-feira, 19/11/2026, 18h30 · entrada gratuita · 120 lugares (+ margem configurável).** Inscrições previstas para abrir em 09/11. Cronograma no [Plano Express](docs/03-roadmap.md#plano-express--cantemos-2026-0211--1911).
+> 📅 **CANTEMOS 2026 — sábado, 19/12/2026, 18h30 · entrada gratuita · 120 lugares (+ margem configurável).** Cronograma no [roadmap](docs/03-roadmap.md) (a data passou de 19/11 para 19/12 e foi confirmada em 17/12).
 
 ---
 
@@ -72,7 +72,7 @@ Depois siga [`backend/README.md`](backend/README.md) (API, migrations, criação
 | Publicar o app do Google (token de e-mail definitivo) | ⏳ antes de 09/11 |
 | Página pública + inscrição familiar + ingresso com QR por e-mail | ✅ 03/11 |
 | Meus ingressos (link do e-mail), cancelamento total ou por pessoa, reenvio do ingresso | ✅ 03/11 |
-| Lista de espera com vaga guardada por 24 h, lembretes por e-mail (16/11 e 18/11) e números para a coordenação | ✅ 03/11 |
+| Lista de espera com vaga guardada por 24 h, lembretes por e-mail (poucos dias antes e na véspera) e números para a coordenação | ✅ 03/11 |
 | Check-in: câmera (QR) e busca por nome, entrada da família, contador ao vivo, acesso de voluntários por código da recepção, lista de presença para imprimir, planilha CSV | ✅ 03/11 |
 | Identidade visual (tema escuro, laranja) e logos personalizáveis: logo do evento e logo/nome da igreja enviados pelo painel | ✅ 03/11 |
 | Identidade visual do evento (banner, nome, tema, logo), mensagens de e-mail editáveis com prévia em tempo real e novo layout dos e-mails | ✅ 03/11 |

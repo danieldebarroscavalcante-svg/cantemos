@@ -50,13 +50,13 @@ const REMINDERS = [
   {
     kind: "confirm" as const,
     title: "Faltam poucos dias",
-    when: "Sugestão: segunda, 16/11",
+    when: "Sugestão: poucos dias antes (quinta, 17/12)",
     text: "Lembra a data, reenvia os ingressos e pede para quem não puder ir cancelar — a vaga vai para a lista de espera.",
   },
   {
     kind: "tomorrow" as const,
     title: "É amanhã!",
-    when: "Sugestão: quarta, 18/11",
+    when: "Sugestão: na véspera (sexta, 18/12)",
     text: "Horário, endereço, “chegue cedo” e os QR Codes de novo, para usar mesmo sem internet na porta.",
   },
   {

@@ -36,7 +36,7 @@ function formatDate(value: string | null) {
     hour: "2-digit",
     minute: "2-digit",
   });
-  // "quinta-feira, 19 de novembro às 18:30" → só a primeira letra maiúscula
+  // "sábado, 19 de dezembro às 18:30" → só a primeira letra maiúscula
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

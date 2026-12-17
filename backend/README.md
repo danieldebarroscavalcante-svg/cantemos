@@ -44,7 +44,7 @@ Criar o primeiro usuário da equipe (pede a senha no terminal):
 python -m app.cli create-admin --email voce@igreja.org --name "Seu Nome" --role owner
 ```
 
-Criar o evento CANTEMOS 2026 (rascunho, 19/11 às 18h30, 120 lugares + 20% de margem = 144 inscrições, até 5 por inscrição, 10 de prioridade):
+Criar o evento CANTEMOS 2026 (rascunho, sábado, 19/12 às 18h30, 120 lugares + 20% de margem = 144 inscrições, até 5 por inscrição, 10 de prioridade):
 
 ```bash
 python -m app.cli seed-cantemos

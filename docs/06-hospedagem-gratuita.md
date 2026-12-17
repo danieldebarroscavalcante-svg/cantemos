@@ -122,7 +122,7 @@ Com o site no ar, o Google aceita publicar o app — e o token deixa de vencer e
 
 1. Abra o endereço da Vercel no celular → **Entrar no painel** → entre com o e-mail e a senha do Passo 4.
 2. No painel, clique **Enviar e-mail de teste** e confira se chegou (olhe também o spam e marque como "Não é spam" se for o caso).
-3. Abra **Configurações** do CANTEMOS 2026 e confira: 19/11 às 18h30, portas às 18h00, 120 lugares, margem 20%, até 5 por inscrição, prioridade 10. Ajuste o que precisar e crie as cotas reservadas.
+3. Abra **Configurações** do CANTEMOS 2026 e confira: 19/12 às 18h30, portas às 18h00, 120 lugares, margem 20%, até 5 por inscrição, prioridade 10. Ajuste o que precisar e crie as cotas reservadas.
 4. Opcional: no menu do navegador, **Adicionar à tela inicial** para abrir o painel como um app.
 5. Por segurança, depois do primeiro login, apague `BOOTSTRAP_ADMIN_PASSWORD` no Render (Environment). Seu usuário continua existindo; a variável só é usada na criação.
 

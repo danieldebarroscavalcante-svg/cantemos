@@ -4,12 +4,22 @@ Roadmap em fases incrementais. Cada fase termina com algo **em produção e util
 
 Os códigos (AUTH-01, CHK-09…) estão definidos no [escopo](02-escopo.md).
 
-> **CANTEMOS 2026 — quinta-feira, 19/11/2026 · gratuito · 120 lugares.**
+> **CANTEMOS 2026 — sábado, 19/12/2026, às 18h30 · gratuito · 120 lugares.**
 > Com 17 dias entre o início do projeto (02/11) e o evento, as Fases 0 e 1 foram comprimidas no **Plano Express** abaixo. As fases seguintes (F1 completa → F5) passam a valer para depois do evento, já mirando o CANTEMOS 2027.
 
 ---
 
-## Plano Express — CANTEMOS 2026 (02/11 → 19/11)
+## Reta final — 17/12 a 19/12 (data confirmada)
+
+O evento foi confirmado para **sábado, 19/12/2026, às 18h30**. O plano abaixo foi escrito quando a data era 19/11; para a reta final valem estes passos:
+
+| Data | O que fazer |
+|---|---|
+| **Qui 17/12** | Corrigir o endereço dos e-mails no Render, se preciso (`/api/v1/health/site` deve mostrar o site). **Reenviar ingresso para todos** (Inscritos). Lembrete **Faltam poucos dias** (Números e lembretes). Remover inscrições de teste |
+| **Sex 18/12** | Lembrete **É amanhã!**. Exportar a planilha (backup) e imprimir a **lista de presença** (plano B). Trocar o código da recepção e passar o link do check-in aos voluntários |
+| **Sáb 19/12** | **CANTEMOS** — portas às 18h00, início às 18h30. Equipe técnica de plantão na portaria |
+
+## Plano Express — CANTEMOS 2026 (calendário original: 02/11 → 19/11)
 
 ```mermaid
 flowchart LR
@@ -20,7 +30,7 @@ flowchart LR
     D["<b>16/11</b><br/>Code freeze"]
     E["<b>17/11</b><br/>Ensaio geral"]
     F["<b>18/11</b><br/>Lembrete, backup,<br/>lista impressa"]
-    H(("<b>19/11</b><br/>CANTEMOS"))
+    H(("<b>19/12</b><br/>CANTEMOS"))
     A --> G --> B --> C --> D --> E --> F --> H
 ```
 
@@ -39,7 +49,7 @@ flowchart LR
 | **Seg 16/11** | **Code freeze** — a partir daqui só correção de bug crítico. E-mail "não poderá ir? cancele e libere sua vaga" | — |
 | ~~Ter 17/11~~ | ~~Ensaio geral~~ — **dispensado pela coordenação** (03/11). No lugar: **painel → Teste geral** (inscrição de teste + roteiro de 9 passos, ~10 min) antes de abrir as inscrições e de novo em 18/11; cada voluntário abre a recepção no próprio celular e permite a câmera | — |
 | **Seg 16/11** e **Qua 18/11** | Coordenação aperta os botões dos lembretes no painel (*Números e lembretes*). Em 18/11: exportar a planilha (backup), imprimir a **lista de presença** (plano B), cancelar inscrições de teste | COM-02 |
-| **Qui 19/11** | **CANTEMOS** — equipe técnica de plantão na portaria | — |
+| **Sáb 19/12** | **CANTEMOS** — equipe técnica de plantão na portaria | — |
 | **Sex 20/11** | Retrospectiva: comparecimento, tempo de entrada, problemas, pedidos da equipe | — |
 
 ### O que fica de fora do Express (vai para depois do evento)
@@ -64,7 +74,7 @@ Abrir as inscrições em **formulário simples** (ex.: Google Forms com limite m
 | Hospedagem gratuita (API dorme, máquina pequena) | Monitor a cada 5 min, teste de carga antes de 09/11, opção de plano pago só em novembro — ver [hospedagem](06-hospedagem-gratuita.md) |
 | Corrida na abertura esgotar em minutos | Controle de concorrência (TKT-06) e limite por pedido (D8) |
 | Internet ruim na portaria | Busca por nome, lista impressa, 4G de reserva |
-| Prazo apertado | Escopo congelado; qualquer item novo entra só depois de 19/11 |
+| Prazo apertado | Escopo congelado; qualquer item novo entra só depois de 19/12 |
 
 ---
 

@@ -80,8 +80,8 @@ def seed_cantemos_event(
     db: Session,
     org: Organization,
     *,
-    starts_at: str = "2026-11-19T18:30",
-    doors_open_at: str = "2026-11-19T18:00",
+    starts_at: str = "2026-12-19T18:30",
+    doors_open_at: str = "2026-12-19T18:00",
     capacity: int = 120,
     overbooking_percent: int = 20,
     priority_quota: int = 10,
@@ -104,7 +104,7 @@ def seed_cantemos_event(
     db.add(
         EventSession(
             event_id=event.id,
-            name="Quinta, 19/11",
+            name="Sábado, 19/12",
             starts_at=local_to_utc(datetime.fromisoformat(starts_at)),
             capacity=capacity,
         )
@@ -181,8 +181,8 @@ def create_admin(
 @cli.command("seed-cantemos")
 def seed_cantemos(
     org_name: str = typer.Option("Igreja", help="Nome da organização"),
-    starts_at: str = typer.Option("2026-11-19T18:30", help="Início (horário de Brasília)"),
-    doors_open_at: str = typer.Option("2026-11-19T18:00", help="Abertura das portas"),
+    starts_at: str = typer.Option("2026-12-19T18:30", help="Início (horário de Brasília)"),
+    doors_open_at: str = typer.Option("2026-12-19T18:00", help="Abertura das portas"),
     capacity: int = typer.Option(120, help="Lugares físicos"),
     overbooking_percent: int = typer.Option(20, help="Margem de inscrições acima da lotação (%)"),
     priority_quota: int = typer.Option(10, help="Lugares para PCD / idosos / gestantes"),

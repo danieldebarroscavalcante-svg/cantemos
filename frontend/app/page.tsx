@@ -62,7 +62,7 @@ export default async function HomePage() {
         <p className="text-muted">
           {event
             ? `${formatEventDateTime(event.starts_at)} · Entrada gratuita`
-            : "Quinta-feira, 19 de novembro · Entrada gratuita"}
+            : "Sábado, 19 de dezembro · Entrada gratuita"}
         </p>
         {event ? (
           <Link
