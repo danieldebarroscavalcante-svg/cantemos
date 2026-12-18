@@ -9,6 +9,7 @@ import {
   type FormEvent,
 } from "react";
 import { Button } from "@/components/ui/button";
+import { AddRegistration } from "@/components/organizer/add-registration";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { api, apiDownload, ApiError } from "@/lib/api";
@@ -159,6 +160,7 @@ export default function RegistrationsPage({
   const [bulk, setBulk] = useState<Broadcast | null>(null);
   const [recipients, setRecipients] = useState<number | null>(null);
   const [starting, setStarting] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(() => {
     api<Registration[]>(base)
@@ -391,6 +393,11 @@ export default function RegistrationsPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {canEdit && (
+            <Button onClick={() => setAdding((v) => !v)}>
+              Inscrever pessoas
+            </Button>
+          )}
           {canSend && (
             <Button
               variant="secondary"
@@ -412,6 +419,25 @@ export default function RegistrationsPage({
           </Link>
         </div>
       </div>
+
+      {adding && (
+        <AddRegistration<Registration>
+          endpoint={base}
+          onClose={() => setAdding(false)}
+          onCreated={(created) => {
+            setRegs((list) => [created, ...(list ?? [])]);
+            setAdding(false);
+            setError(null);
+            setNotice(
+              `Inscrição ${created.code} criada para ${created.buyer_name}` +
+                (created.email_sent
+                  ? `; o ingresso foi enviado para ${created.buyer_email}.`
+                  : ". O e-mail não foi enviado: use “Reenviar ingresso” no cartão."),
+            );
+            setOpen(created.code);
+          }}
+        />
+      )}
 
       {bulk && (
         <p

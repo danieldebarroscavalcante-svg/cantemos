@@ -19,7 +19,7 @@ from app.modules.messages.service import ticket_email
 from app.modules.notifications.email import EmailError, send_email
 from app.modules.tickets import service
 from app.modules.tickets.models import Order, OrderStatus, Ticket, TicketKind, TicketType
-from app.modules.tickets.schemas import CancelIn
+from app.modules.tickets.schemas import AttendeeIn, CancelIn, OrderIn
 from app.modules.waitlist import service as waitlist
 
 logger = logging.getLogger("eventmer.registrations")
@@ -108,6 +108,14 @@ def _out(db: Session, orders: list[Order]) -> list[Registration]:
     ]
 
 
+class RegistrationCreate(BaseModel):
+    buyer_name: str = Field(min_length=2, max_length=150)
+    buyer_email: EmailStr
+    buyer_phone: str | None = Field(default=None, max_length=30)
+    attendees: list[AttendeeIn] = Field(min_length=1, max_length=50)
+    send_email: bool = True
+
+
 def _order(db: Session, event: Event, code: str) -> Order:
     order = db.scalar(select(Order).where(Order.event_id == event.id, Order.code == code.upper()))
     if order is None:
@@ -129,6 +137,48 @@ def list_registrations(
         )
     )
     return _out(db, orders)
+
+
+@router.post("", response_model=Registration, status_code=201)
+def create_registration(
+    slug: str,
+    payload: RegistrationCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Inscreve uma família pelo painel, mesmo com as inscrições encerradas. Só administradores.
+
+    Respeita a lotação (as vagas guardadas para quem foi chamado da lista de espera ficam
+    de fora) e a regra de uma inscrição por e-mail.
+    """
+    event = _event_for(db, user, slug, EDIT_ROLES)
+    order = service.create_order(
+        db,
+        event.slug,
+        OrderIn(
+            buyer_name=payload.buyer_name,
+            buyer_email=payload.buyer_email,
+            buyer_phone=payload.buyer_phone,
+            attendees=payload.attendees,
+            consent=True,
+            source="equipe",
+        ),
+        by_staff=True,
+    )
+    logger.info(
+        "Inscrição %s criada pelo painel por %s (%d pessoas)",
+        order.code,
+        user.email,
+        len(payload.attendees),
+    )
+    if payload.send_email:
+        try:
+            send_email(ticket_email(db, service.order_out(db, order)))
+            order.email_sent_at = utcnow()
+            db.commit()
+        except EmailError:
+            logger.exception("Falha ao enviar o ingresso da inscrição %s", order.code)
+    return _out(db, [order])[0]
 
 
 @router.put("/{code}", response_model=Registration)

@@ -239,10 +239,14 @@ def _buyer(db: Session, email: str, name: str, phone: str | None) -> User:
     return user
 
 
-def create_order(db: Session, slug: str, data: OrderIn, *, is_test: bool = False) -> Order:
+def create_order(
+    db: Session, slug: str, data: OrderIn, *, is_test: bool = False, by_staff: bool = False
+) -> Order:
     """Cria a inscrição. Com is_test (Teste geral do painel), funciona com o evento em qualquer
-    situação e não conta para a regra de uma inscrição por e-mail."""
-    if is_test:
+    situação e não conta para a regra de uma inscrição por e-mail. Com by_staff (administrador
+    inscrevendo alguém no painel), funciona com o evento em qualquer situação, sem o aceite dos
+    termos pelo participante, mas respeita a lotação e a regra de uma inscrição por e-mail."""
+    if is_test or by_staff:
         event = db.scalar(select(Event).where(Event.slug == slug))
         if event is None:
             raise _error(status.HTTP_404_NOT_FOUND, "Evento não encontrado.")
@@ -250,18 +254,20 @@ def create_order(db: Session, slug: str, data: OrderIn, *, is_test: bool = False
         event = get_public_event(db, slug)
     # Quem foi chamado da lista de espera pode se inscrever mesmo com as inscrições encerradas:
     # a vaga está guardada para essa pessoa.
-    invited = None if is_test else waitlist.entry_from_token(db, event, data.waitlist_token)
+    invited = (
+        None if is_test or by_staff else waitlist.entry_from_token(db, event, data.waitlist_token)
+    )
     can_register = event.status == EventStatus.OPEN or (
         event.status == EventStatus.CLOSED and invited is not None
     )
-    if not can_register and not is_test:
+    if not can_register and not (is_test or by_staff):
         raise _error(status.HTTP_409_CONFLICT, "As inscrições não estão abertas.")
-    if not data.consent:
+    if not data.consent and not by_staff:
         raise _error(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "É preciso aceitar os termos de uso e a política de privacidade.",
         )
-    if len(data.attendees) > event.max_tickets_per_order:
+    if len(data.attendees) > event.max_tickets_per_order and not by_staff:
         raise _error(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             f"Cada inscrição pode ter no máximo {event.max_tickets_per_order} pessoas.",
@@ -277,6 +283,12 @@ def create_order(db: Session, slug: str, data: OrderIn, *, is_test: bool = False
         )
     )
     if existing and not is_test:
+        if by_staff:
+            raise _error(
+                status.HTTP_409_CONFLICT,
+                f"Já existe a inscrição {existing} com este e-mail. Procure por ela em "
+                "Inscritos, ou use outro e-mail para esta pessoa.",
+            )
         raise _error(
             status.HTTP_409_CONFLICT,
             "Já existe uma inscrição com este e-mail. Use “Reenviar meu ingresso” para "
@@ -334,7 +346,7 @@ def create_order(db: Session, slug: str, data: OrderIn, *, is_test: bool = False
         buyer_phone=(data.buyer_phone or "").strip() or None,
         status=OrderStatus.CONFIRMED,
         source=(data.source or "").strip()[:80] or None,
-        consent_at=utcnow(),
+        consent_at=None if by_staff else utcnow(),
         is_test=is_test,
     )
     db.add(order)
