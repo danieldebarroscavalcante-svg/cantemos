@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
+from app.core.security import sign_order_token, sign_qr
 from app.core.timezone import utc_to_local
 from app.db.base import utcnow
 from app.db.session import get_db
@@ -18,7 +19,14 @@ from app.modules.events.router import EDIT_ROLES, VIEW_ROLES, _event_for
 from app.modules.messages.service import ticket_email
 from app.modules.notifications.email import EmailError, send_email
 from app.modules.tickets import service
-from app.modules.tickets.models import Order, OrderStatus, Ticket, TicketKind, TicketType
+from app.modules.tickets.models import (
+    Order,
+    OrderStatus,
+    Ticket,
+    TicketKind,
+    TicketStatus,
+    TicketType,
+)
 from app.modules.tickets.schemas import AttendeeIn, CancelIn, OrderIn
 from app.modules.waitlist import service as waitlist
 
@@ -35,6 +43,7 @@ class RegistrationTicket(BaseModel):
     accessibility_need: str | None
     status: str
     checked_in_at: str | None
+    qr: str | None  # conteúdo do QR Code, só para ingressos ainda válidos
 
 
 class Registration(BaseModel):
@@ -47,6 +56,7 @@ class Registration(BaseModel):
     is_test: bool
     registered_at: str
     email_sent: bool
+    ticket_path: str  # página "Meus ingressos" do participante, para abrir na hora
     tickets: list[RegistrationTicket]
 
 
@@ -89,6 +99,7 @@ def _out(db: Session, orders: list[Order]) -> list[Registration]:
                 checked_in_at=f"{utc_to_local(t.checked_in_at):%d/%m %H:%M}"
                 if t.checked_in_at
                 else None,
+                qr=sign_qr(t.public_id) if t.status == TicketStatus.VALID else None,
             )
         )
     return [
@@ -102,6 +113,7 @@ def _out(db: Session, orders: list[Order]) -> list[Registration]:
             is_test=o.is_test,
             registered_at=f"{utc_to_local(o.created_at):%d/%m/%Y %H:%M}",
             email_sent=o.email_sent_at is not None,
+            ticket_path=f"/ingresso/{sign_order_token(o.public_id)}",
             tickets=by_order[o.id],
         )
         for o in orders

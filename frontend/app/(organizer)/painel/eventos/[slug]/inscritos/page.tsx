@@ -10,6 +10,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { AddRegistration } from "@/components/organizer/add-registration";
+import { QrCode } from "@/components/qr-code";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { api, apiDownload, ApiError } from "@/lib/api";
@@ -26,6 +27,7 @@ type Person = {
   accessibility_need: string | null;
   status: "valid" | "used" | "cancelled" | string;
   checked_in_at: string | null;
+  qr: string | null;
 };
 
 type Registration = {
@@ -38,6 +40,7 @@ type Registration = {
   is_test: boolean;
   registered_at: string;
   email_sent: boolean;
+  ticket_path: string;
   tickets: Person[];
 };
 
@@ -161,6 +164,7 @@ export default function RegistrationsPage({
   const [recipients, setRecipients] = useState<number | null>(null);
   const [starting, setStarting] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [showTickets, setShowTickets] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api<Registration[]>(base)
@@ -701,8 +705,66 @@ export default function RegistrationsPage({
                       ))}
                     </ul>
 
+                    {showTickets === r.code && (
+                      <div className="space-y-3 rounded-xl bg-surface-1 p-3">
+                        <ul className="grid gap-3 sm:grid-cols-2">
+                          {r.tickets.map((t, i) => (
+                            <li
+                              key={t.id}
+                              className="space-y-2 rounded-xl border border-border bg-surface p-3 text-center"
+                            >
+                              <p className="text-xs text-muted">
+                                Ingresso {i + 1} de {r.tickets.length} ·{" "}
+                                {r.code}
+                              </p>
+                              <p className="font-bold text-strong">
+                                {t.attendee_name}
+                              </p>
+                              <p className="text-xs text-muted">
+                                {AGE[t.age_group] ?? t.age_group} ·{" "}
+                                {t.ticket_type}
+                                {t.accessibility_need &&
+                                  ` · ${t.accessibility_need}`}
+                              </p>
+                              {t.status === "valid" && t.qr ? (
+                                <QrCode
+                                  value={t.qr}
+                                  label={`QR Code de ${t.attendee_name}`}
+                                  size={200}
+                                />
+                              ) : (
+                                <div className="py-4">
+                                  <PersonStatus person={t} />
+                                </div>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                        <a
+                          href={r.ticket_path}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block text-sm font-semibold text-primary"
+                        >
+                          Abrir a página do ingresso ↗
+                        </a>
+                      </div>
+                    )}
+
                     {r.status === "confirmed" && (
                       <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="secondary"
+                          onClick={() =>
+                            setShowTickets((c) =>
+                              c === r.code ? null : r.code,
+                            )
+                          }
+                        >
+                          {showTickets === r.code
+                            ? "Esconder ingressos"
+                            : "Ver ingressos"}
+                        </Button>
                         <Button
                           variant="secondary"
                           loading={busy === `resend-${r.code}`}

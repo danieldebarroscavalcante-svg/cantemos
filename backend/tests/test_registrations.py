@@ -207,3 +207,19 @@ def test_staff_registration_has_no_consent_and_failed_email_keeps_registration(
     from app.modules.tickets.models import Order
 
     assert db.query(Order).one().consent_at is None
+
+
+def test_registrations_expose_qr_for_valid_tickets_only(client, db, org, admin, mails):
+    make_event(db, org)
+    order = register(client)
+    headers = auth_headers(client)
+    joao = order["tickets"][1]["id"]
+    client.post(f"{REGS}/{order['code']}/cancel", json={"ticket_ids": [joao]}, headers=headers)
+    reg = client.get(REGS, headers=headers).json()[0]
+    maria, joao_row = reg["tickets"]
+    assert maria["qr"] == order["tickets"][0]["qr"]  # o mesmo conteúdo do e-mail do participante
+    assert joao_row["status"] == "cancelled" and joao_row["qr"] is None
+    assert (
+        client.get(reg["ticket_path"].replace("/ingresso/", "/api/v1/public/orders/")).status_code
+        == 200
+    )
