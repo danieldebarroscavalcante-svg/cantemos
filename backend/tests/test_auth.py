@@ -1,3 +1,9 @@
+import re
+
+import pytest
+
+from app.modules.auth import router as auth_router
+from app.modules.auth import service as auth_service
 from app.modules.auth.router import REFRESH_COOKIE
 from tests.conftest import PASSWORD
 
@@ -98,3 +104,93 @@ def test_new_password_must_have_8_chars(client, admin):
         headers=headers,
     )
     assert short.status_code == 422
+
+
+# ---------------------------------------------------------------- esqueci minha senha
+
+FORGOT = "/api/v1/auth/forgot-password"
+RESET = "/api/v1/auth/reset-password"
+
+
+@pytest.fixture
+def reset_mails(monkeypatch):
+    sent = []
+    monkeypatch.setattr(auth_service, "send_email", sent.append)
+    auth_router.forgot_ip_limiter.reset()
+    auth_router.forgot_email_limiter.reset()
+    auth_router.reset_limiter.reset()
+    return sent
+
+
+def reset_token_from(message) -> str:
+    match = re.search(r"/redefinir-senha/([\w.\-]+)", message.text)
+    assert match, message.text
+    return match.group(1)
+
+
+def test_forgot_password_sends_link_and_hides_unknown_emails(client, admin, reset_mails):
+    known = client.post(FORGOT, json={"email": "Admin@Igreja.org"})
+    unknown = client.post(FORGOT, json={"email": "ninguem@igreja.org"})
+    assert known.status_code == unknown.status_code == 202
+    assert known.json() == unknown.json()  # a resposta não revela quem tem conta
+    assert [m.to for m in reset_mails] == ["admin@igreja.org"]
+    assert "nova senha" in reset_mails[0].subject.lower()
+
+
+def test_reset_password_logs_in_and_link_is_single_use(client, admin, reset_mails):
+    client.post(FORGOT, json={"email": "admin@igreja.org"})
+    token = reset_token_from(reset_mails[0])
+    info = client.get(f"{RESET}/{token}")
+    assert info.status_code == 200 and info.json()["email"] == "admin@igreja.org"
+
+    done = client.post(f"{RESET}/{token}", json={"password": "uma-senha-nova-123"})
+    assert done.status_code == 200 and done.json()["access_token"]
+    assert REFRESH_COOKIE in done.cookies
+    me = client.get(
+        "/api/v1/auth/me", headers={"Authorization": f"Bearer {done.json()['access_token']}"}
+    )
+    assert me.status_code == 200
+
+    login = client.post(
+        "/api/v1/auth/login", json={"email": "admin@igreja.org", "password": "uma-senha-nova-123"}
+    )
+    old = client.post(
+        "/api/v1/auth/login", json={"email": "admin@igreja.org", "password": PASSWORD}
+    )
+    assert login.status_code == 200 and old.status_code == 401
+    # segunda vez com o mesmo link: recusado
+    again = client.post(f"{RESET}/{token}", json={"password": "outra-senha-456"})
+    assert again.status_code == 400 and "expirou ou já foi usado" in again.json()["detail"]
+
+
+def test_reset_password_rejects_bad_tokens_and_short_passwords(client, admin, reset_mails):
+    assert client.get(f"{RESET}/lixo").status_code == 400
+    client.post(FORGOT, json={"email": "admin@igreja.org"})
+    token = reset_token_from(reset_mails[0])
+    assert client.post(f"{RESET}/{token}", json={"password": "curta"}).status_code == 422
+    # um convite de equipe não serve como link de nova senha
+    from app.core.security import create_invite_token
+
+    invite = create_invite_token(1, None)
+    assert (
+        client.post(f"{RESET}/{invite}", json={"password": "uma-senha-nova-123"}).status_code == 400
+    )
+
+
+def test_reset_password_ends_other_sessions(client, admin, reset_mails):
+    login = client.post(
+        "/api/v1/auth/login", json={"email": "admin@igreja.org", "password": PASSWORD}
+    )
+    old_cookie = login.cookies[REFRESH_COOKIE]
+    client.post(FORGOT, json={"email": "admin@igreja.org"})
+    token = reset_token_from(reset_mails[0])
+    client.post(f"{RESET}/{token}", json={"password": "uma-senha-nova-123"})
+    client.cookies.clear()
+    client.cookies.set(REFRESH_COOKIE, old_cookie, path="/api/v1/auth")
+    assert client.post("/api/v1/auth/refresh").status_code == 401
+
+
+def test_forgot_password_is_rate_limited_per_email(client, admin, reset_mails):
+    codes = [client.post(FORGOT, json={"email": "admin@igreja.org"}).status_code for _ in range(4)]
+    assert codes == [202, 202, 202, 429]
+    assert len(reset_mails) == 3

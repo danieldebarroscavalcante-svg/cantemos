@@ -1,12 +1,21 @@
+import logging
 from datetime import timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.security import hash_password, hash_token, new_opaque_token, verify_password
+from app.core.security import (
+    create_reset_token,
+    hash_password,
+    hash_token,
+    new_opaque_token,
+    verify_password,
+)
 from app.db.base import utcnow
 from app.modules.auth.models import RefreshToken, User
+from app.modules.notifications.email import EmailError, OutgoingEmail, send_email
+from app.modules.notifications.layout import EmailParts, InfoRow, render_html, render_text
 from app.modules.organizations.models import Organization, OrganizationMember
 
 # Hash fixo usado quando o e-mail não existe, para o tempo de resposta não revelar contas.
@@ -78,3 +87,41 @@ def revoke_all_refresh_tokens(db: Session, user: User) -> None:
     ):
         token.revoked_at = utcnow()
     db.commit()
+
+
+# ---------------------------------------------------------------- esqueci minha senha
+
+logger = logging.getLogger("eventmer.auth")
+
+
+def reset_email(user: User) -> OutgoingEmail:
+    base = get_settings().frontend_url.rstrip("/")
+    link = f"{base}/redefinir-senha/{create_reset_token(user.id, user.password_hash)}"
+    first = user.name.split()[0] if user.name else "tudo bem"
+    parts = EmailParts(
+        heading="Criar uma nova senha",
+        body=(
+            f"Olá, {first}!\n\nRecebemos um pedido para criar uma nova senha de acesso ao "
+            "painel. Use o botão abaixo — o link vale por 1 hora e só pode ser usado uma vez.\n\n"
+            "Se não foi você, ignore este e-mail: a sua senha continua a mesma."
+        ),
+        info_title="Acesso ao painel",
+        info_eyebrow="CONTA",
+        info_rows=[InfoRow("Login", user.email)],
+        button_label="Criar nova senha",
+        button_url=link,
+        footer="Você recebe este e-mail porque alguém pediu uma nova senha para este endereço.",
+    )
+    return OutgoingEmail(
+        to=user.email,
+        subject="Criar nova senha · EVENTMER",
+        html=render_html(parts),
+        text=render_text(parts),
+    )
+
+
+def send_reset_email(user: User) -> None:
+    try:
+        send_email(reset_email(user))
+    except EmailError:
+        logger.exception("Link de nova senha não enviado para %s", user.email)

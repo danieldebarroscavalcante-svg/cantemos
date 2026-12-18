@@ -152,3 +152,24 @@ def read_invite_token(token: str) -> tuple[int, str] | None:
 
 def invite_matches(fingerprint: str, password_hash: str | None) -> bool:
     return hmac.compare_digest(fingerprint, _password_fingerprint(password_hash))
+
+
+def create_reset_token(user_id: int, password_hash: str | None, minutes: int = 60) -> str:
+    """Link de "esqueci minha senha". Vale por 1 hora e deixa de valer quando a senha muda."""
+    settings = get_settings()
+    now = datetime.now(UTC)
+    payload = {
+        "type": "reset",
+        "sub": str(user_id),
+        "pv": _password_fingerprint(password_hash),
+        "iat": now,
+        "exp": now + timedelta(minutes=minutes),
+    }
+    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
+def read_reset_token(token: str) -> tuple[int, str] | None:
+    payload = decode_token(token)
+    if not payload or payload.get("type") != "reset":
+        return None
+    return int(payload["sub"]), str(payload.get("pv", ""))
