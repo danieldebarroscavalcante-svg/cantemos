@@ -63,16 +63,16 @@ api.include_router(registrations_router)
 api.include_router(waitlist_router)
 
 
-@api.get("/health", tags=["infra"])
+@api.api_route("/health", methods=["GET", "HEAD"], tags=["infra"])
 def health() -> dict[str, str]:
     """Usado pelo Render: só confirma que a API está de pé."""
     return {"status": "ok"}
 
 
-@api.get("/health/db", tags=["infra"])
+@api.api_route("/health/db", methods=["GET", "HEAD"], tags=["infra"])
 def health_db(db: Session = Depends(get_db)) -> dict[str, str]:
-    """Usado pelo monitor de uptime: consulta o banco, o que também evita que o banco
-    gratuito (Aiven) seja desligado por inatividade."""
+    """Usado pelo monitor de uptime (que testa com HEAD): consulta o banco, o que também
+    evita que o banco gratuito (Aiven) seja desligado por inatividade."""
     try:
         db.execute(text("SELECT 1"))
     except SQLAlchemyError as exc:
@@ -80,7 +80,7 @@ def health_db(db: Session = Depends(get_db)) -> dict[str, str]:
     return {"status": "ok", "database": "ok"}
 
 
-@api.get("/health/site", tags=["infra"])
+@api.api_route("/health/site", methods=["GET", "HEAD"], tags=["infra"])
 def health_site() -> dict[str, str]:
     """Mostra o endereço do site que a API usa nos links dos e-mails (convite, ingresso,
     lembretes). Serve para conferir a configuração em produção; não revela segredos."""
